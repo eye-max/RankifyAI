@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rankify — AI Resume Screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f1222;
+    --ink-soft: #565b72;
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --line: #e7e8f0;
+    --line-soft: #f0f1f6;
+    --blue: #2563ff;
+    --blue-soft: #eef2ff;
+    --blue-dark: #1a3fd6;
+    --green: #16a34a;
+    --green-soft: #ecfdf3;
+    --amber: #b45309;
+    --amber-soft: #fef6e7;
+    --red: #c0341f;
+    --red-soft: #fdecea;
+    --sidebar: #0b0e1c;
+    --sidebar-soft: #171b30;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15,18,34,0.04), 0 8px 24px rgba(15,18,34,0.06);
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "JetBrains Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .top-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .brand-mark {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--blue), #7aa2ff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #fff;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: -2px;
+  }
+
+  /* ---------- Main ---------- */
+  main { padding: 44px 24px 60px; max-width: 760px; width: 100%; }
+
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 24px;
+  }
+  .topbar h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.015em; }
+  .topbar p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+  /* Pipeline strip */
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .pipeline .step {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 12px 14px;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+  .pipeline .step .num {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: #9aa0bf;
+    display: block;
+  }
+  .pipeline .step .label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 3px;
+  }
+  .pipeline .step.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+  .pipeline .step.active .num { color: var(--blue); }
+  .pipeline .step.active .label { color: var(--blue-dark); }
+  .pipeline .step.done {
+    border-color: var(--line);
+  }
+  .pipeline .step.done .num { color: var(--green); }
+  .pipeline .step.done .label { color: var(--green); }
+
+  /* Card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .card-desc { font-size: 13px; color: var(--ink-soft); margin: 0 0 20px; }
+
+  .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+  .field-block { display: flex; flex-direction: column; }
+  .field-block label { margin-bottom: 7px; }
+
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; color: var(--ink); }
+
+  .dropzone {
+    border: 1.5px dashed var(--line);
+    border-radius: 11px;
+    background: var(--bg);
+    padding: 22px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+    flex: 1;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--blue); background: var(--blue-soft); }
+  .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .dropzone .dz-icon {
+    width: 36px; height: 36px; margin: 0 auto 10px;
+    border-radius: 9px; background: var(--blue-soft);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dropzone .dz-icon svg { width: 18px; height: 18px; color: var(--blue); }
+  .dropzone .dz-text { font-size: 13.5px; font-weight: 500; }
+  .dropzone .dz-sub { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
+  .dropzone .dz-filename { font-size: 13px; font-weight: 600; color: var(--blue-dark); margin-top: 8px; }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 13px 14px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    resize: vertical;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  textarea:focus, .dropzone:focus-within { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+
+  .actions { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+  button.primary {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(37,99,255,0.2), 0 4px 12px rgba(37,99,255,0.18);
+    transition: background 0.15s, transform 0.1s;
+  }
+  button.primary:hover { background: var(--blue-dark); }
+  button.primary:active { transform: translateY(1px); }
+  button.primary:disabled { background: #b9c4e6; cursor: not-allowed; box-shadow: none; }
+
+  #status { font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft); }
+  #error {
+    display: none;
+    margin-top: 16px;
+    background: var(--red-soft);
+    color: var(--red);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+  }
+
+  /* Results */
+  #result { display: none; }
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .score-block { display: flex; align-items: baseline; gap: 12px; }
+  .score-num { font-family: var(--mono); font-size: 42px; font-weight: 700; letter-spacing: -0.02em; }
+  .score-max { font-size: 14px; color: var(--ink-soft); font-family: var(--mono); }
+  .fit-pill {
+    font-size: 12px; font-weight: 600; font-family: var(--mono);
+    padding: 5px 11px; border-radius: 100px;
+  }
+  .fit-pill.good-fit { background: var(--green-soft); color: var(--green); }
+  .fit-pill.under-qualified { background: var(--amber-soft); color: var(--amber); }
+  .fit-pill.over-qualified { background: var(--blue-soft); color: var(--blue-dark); }
+
+  .reasoning {
+    background: var(--bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    color: var(--ink);
+    margin-bottom: 22px;
+  }
+
+  h3.sublabel {
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--ink-soft); margin: 0 0 10px; font-weight: 700;
+  }
+  ul.tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+  ul.tags li {
+    background: var(--green-soft); color: var(--green);
+    border-radius: 100px; padding: 5px 11px;
+    font-size: 12px; font-weight: 500; font-family: var(--mono);
+  }
+  ul.tags.missing li { background: var(--red-soft); color: var(--red); }
+  ul.tags.flags li { background: var(--amber-soft); color: var(--amber); }
+
+  .candidate-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .field { font-size: 13.5px; }
+  .field span { display: block; font-size: 11.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; font-weight: 600; }
+
+  .email-status {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--ink-soft); font-family: var(--mono);
+    margin-top: 6px;
+  }
+  .email-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  @media (max-width: 880px) {
+    main { padding: 24px 16px 50px; }
+    .grid-2col, .candidate-grid { grid-template-columns: 1fr; }
+    .topbar { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <main>
+      <div class="top-brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <div class="brand-name">Rankify</div>
+          <div class="brand-sub">AI Resume Screening</div>
+        </div>
+      </div>
+
+      <div class="topbar">
+        <div>
+          <h1>Screen a resume</h1>
+          <p>Upload a candidate's resume and a job description to get an instant AI match score.</p>
+        </div>
+      </div>
+
+      <div class="pipeline" id="pipeline">
+        <div class="step" data-step="upload"><span class="num">01</span><span class="label">Upload</span></div>
+        <div class="step" data-step="extract"><span class="num">02</span><span class="label">Extract</span></div>
+        <div class="step" data-step="profile"><span class="num">03</span><span class="label">Structure</span></div>
+        <div class="step" data-step="score"><span class="num">04</span><span class="label">Score</span></div>
+        <div class="step" data-step="email"><span class="num">05</span><span class="label">Notify</span></div>
+      </div>
+
+      <form id="screen-form">
+        <div class="card">
+          <div class="card-title">Candidate &amp; role</div>
+          <div class="card-desc">Add the resume file and the job description to compare it against.</div>
+
+          <div class="grid-2col">
+            <div class="field-block">
+              <label for="resume">Resume file</label>
+              <div class="dropzone" id="dropzone">
+                <input type="file" id="resume" name="resume" accept=".pdf,.docx,.txt" required />
+                <div class="dz-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4l4 4M12 4 8 8"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                </div>
+                <div class="dz-text">Drop a file or click to browse</div>
+                <div class="dz-sub">PDF, DOCX, or TXT — up to 10MB</div>
+                <div class="dz-filename" id="dz-filename"></div>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label for="jd">Job description</label>
+              <textarea id="jd" name="jobDescription" placeholder="Paste the job description, including required skills, years of experience, and key responsibilities..."></textarea>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary" id="submit-btn">Run screening</button>
+            <div id="status"></div>
+          </div>
+          <div id="error"></div>
+        </div>
+      </form>
+
+      <div id="result">
+        <div class="card">
+          <div class="result-header">
+            <div class="score-block">
+              <div class="score-num" id="score-val">--</div>
+              <div class="score-max">/ 100</div>
+            </div>
+            <div class="fit-pill" id="fit-badge">--</div>
+          </div>
+          <div class="reasoning" id="reasoning"></div>
+
+          <div class="grid-2col">
+            <div>
+              <h3 class="sublabel">Matched skills</h3>
+              <ul class="tags" id="matched-skills"></ul>
+            </div>
+            <div>
+              <h3 class="sublabel">Missing skills</h3>
+              <ul class="tags missing" id="missing-skills"></ul>
+            </div>
+          </div>
+
+          <div id="flags-wrap" style="margin-top:20px; display:none;">
+            <h3 class="sublabel">Red flags</h3>
+            <ul class="tags flags" id="red-flags"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Candidate profile</div>
+          <div class="card-desc">Extracted automatically from the resume.</div>
+          <div class="candidate-grid" id="candidate-info"></div>
+        </div>
+
+        <div class="email-status" id="email-status"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("screen-form");
+    const statusEl = document.getElementById("status");
+    const errorEl = document.getElementById("error");
+    const resultEl = document.getElementById("result");
+    const submitBtn = document.getElementById("submit-btn");
+    const pipelineEl = document.getElementById("pipeline");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("resume");
+    const dzFilename = document.getElementById("dz-filename");
+
+    const steps = ["upload", "extract", "profile", "score", "email"];
+
+    fileInput.addEventListener("change", () => {
+      dzFilename.textContent = fileInput.files[0] ? fileInput.files[0].name : "";
+    });
+    ["dragover", "dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.toggle("drag", evt === "dragover");
+      });
+    });
+
+    function setStepState(activeIndex) {
+      pipelineEl.querySelectorAll(".step").forEach((el, i) => {
+        el.classList.remove("active", "done");
+        if (i < activeIndex) el.classList.add("done");
+        if (i === activeIndex) el.classList.add("active");
+      });
+    }
+
+    function simulateProgress() {
+      let i = 0;
+      setStepState(0);
+      return setInterval(() => {
+        i++;
+        if (i >= steps.length) return;
+        setStepState(i);
+        statusEl.textContent = `Step ${i + 1}/5`;
+      }, 1400);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.style.display = "none";
+      resultEl.style.display = "none";
+      submitBtn.disabled = true;
+      statusEl.textContent = "Step 1/5";
+
+      const progressTimer = simulateProgress();
+      const formData = new FormData(form);
+
+      try {
+        const res = await fetch("/api/screen", { method: "POST", body: formData });
+        const data = await res.json();
+
+        clearInterval(progressTimer);
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+
+        setStepState(4);
+        statusEl.textContent = "Completed";
+        renderResult(data);
+      } catch (err) {
+        clearInterval(progressTimer);
+        statusEl.textContent = "";
+        errorEl.textContent = err.message;
+        errorEl.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function renderResult(data) {
+      const { candidate, score, emailStatus } = data;
+
+      document.getElementById("score-val").textContent = score.overall_score;
+      const fitBadge = document.getElementById("fit-badge");
+      fitBadge.textContent = score.experience_fit;
+      fitBadge.className = "fit-pill " + score.experience_fit;
+      document.getElementById("reasoning").textContent = score.reasoning;
+
+      document.getElementById("matched-skills").innerHTML =
+        (score.matched_skills || []).map((s) => `<li>${s}</li>`).join("") || "<li>None</li>";
+      document.getElementById("missing-skills").innerHTML =
+        (score.missing_skills || []).map((s) => `<li>${s}</li>`).join("") || "<li>None</li>";
+
+      const flagsWrap = document.getElementById("flags-wrap");
+      if (score.red_flags && score.red_flags.length) {
+        document.getElementById("red-flags").innerHTML = score.red_flags.map((s) => `<li>${s}</li>`).join("");
+        flagsWrap.style.display = "block";
+      } else {
+        flagsWrap.style.display = "none";
+      }
+
+      document.getElementById("candidate-info").innerHTML = `
+        <div class="field"><span>Name</span>${candidate.name || "Unknown"}</div>
+        <div class="field"><span>Email</span>${candidate.email || "Not found"}</div>
+        <div class="field"><span>Phone</span>${candidate.phone || "Not found"}</div>
+        <div class="field"><span>Years of experience</span>${candidate.years_of_experience ?? "Unknown"}</div>
+      `;
+
+      document.getElementById("email-status").innerHTML =
+        `<span class="dot"></span> Email status: ${emailStatus}`;
+
+      resultEl.style.display = "block";
+    }
+  </script>
+</body>
+</html>
